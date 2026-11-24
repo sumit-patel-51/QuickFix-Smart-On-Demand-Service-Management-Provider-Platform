@@ -21,6 +21,11 @@ import AdminServices from "./Pages/Admin/Services";
 import ServiceRequests from "./Pages/Admin/ServiceRequests";
 import AdminProfile from "./Pages/Admin/AdminProfile";
 import AdminFeedback from "./Pages/Admin/AdminFeedback";
+import AdminForgotPassword from "./Pages/AdminForgotPassword";
+import AdminVerifyOtp from "./Pages/AdminVerifyOtp";
+import AdminResetPassword from "./Pages/AdminResetPassword";
+import AdminFAQs from "./Pages/Admin/AdminFAQs";
+import AdminSupportRequests from "./Pages/Admin/AdminSupportRequests";
 
 // ==========================================
 // CUSTOMER
@@ -37,6 +42,17 @@ import MyBookings from "./Pages/Customer/MyBookings";
 import ServiceDetails from "./Pages/Customer/ServiceDetails";
 import Settings from "./Pages/Customer/Settings";
 import CustomerReviews from "./Pages/Customer/CustomerReviews";
+import HelpCenter from "./Pages/Customer/HelpCenter";
+import CustomerFAQs from "./Pages/Customer/CustomerFAQs";
+import ContactSupport from "./Pages/Customer/ContactSupport";
+import ReportProblem from "./Pages/Customer/ReportProblem";
+import MySupportRequests from "./Pages/Customer/MySupportRequests";
+
+
+import ForgotPassword from "./Pages/ForgotPassword";
+import VerifyOtp from "./Pages/VerifyOtp";
+import ResetPassword from "./Pages/ResetPassword";
+
 
 // ==========================================
 // PROVIDER
@@ -59,8 +75,16 @@ import ProviderProfile from "./Pages/Provider/ProviderProfile";
 import ProviderBookings from "./Pages/Provider/ProviderBookings";
 import ProviderReviews from "./Pages/Provider/ProviderReviews";
 import ProviderSettings from "./Pages/Provider/Settings";
+import ProviderForgotPassword from "./Pages/Provider/ProviderForgotPassword";
+import ProviderVerifyOtp from "./Pages/Provider/ProviderVerifyOtp";
+import ProviderResetPassword from "./Pages/Provider/ProviderResetPassword";
+import ProviderHelpCenter from "./Pages/Provider/ProviderHelpCenter";
+import ProviderFAQs from "./Pages/Provider/ProviderFAQs";
+import ProviderContactSupport from "./Pages/Provider/ProviderContactSupport";
+import ProviderReportProblem from "./Pages/Provider/ProviderReportProblem";
+import ProviderSupportRequests from "./Pages/Provider/ProviderSupportRequests";
 
-function App() {
+function App() {  
   return (
     <BrowserRouter>
       <Routes>
@@ -81,6 +105,13 @@ function App() {
             </GuestRoute>
           }
         />
+
+        
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+
+          <Route path="/verify-otp" element={<VerifyOtp />}/>
+
+          <Route path="/reset-password" element={<ResetPassword />} />
 
         <Route
           path="/register"
@@ -103,6 +134,21 @@ function App() {
             </GuestRoute>
           }
         />
+
+        <Route
+    path="/admin/forgot-password"
+    element={<AdminForgotPassword />}
+/>
+
+<Route
+    path="/admin/verify-otp"
+    element={<AdminVerifyOtp />}
+/>
+
+<Route
+    path="/admin/reset-password"
+    element={<AdminResetPassword />}
+/>
 
         {/* =================================================
             CUSTOMER ROUTES
@@ -140,6 +186,18 @@ function App() {
           <Route path="/customer/settings" element={<Settings />} />
           
           <Route path="/customer/reviews" element={<CustomerReviews />} />
+
+          <Route path="/customer/help" element={<HelpCenter />}/>
+
+          <Route path="/customer/help/faqs" element={<CustomerFAQs />}/>
+
+          <Route path="/customer/help/contactSupport" element={<ContactSupport />}/>
+
+          <Route path="/customer/help/report-problem" element={<ReportProblem />}/>
+
+          <Route path="/customer/help/requests" element={<MySupportRequests />}/>
+
+
         </Route>
 
         {/* =================================================
@@ -163,6 +221,21 @@ function App() {
             </GuestRoute>
           }
         />
+
+        <Route
+              path="/provider/forgot-password"
+              element={<ProviderForgotPassword />}
+          />
+
+          <Route
+              path="/provider/verify-otp"
+              element={<ProviderVerifyOtp />}
+          />
+
+          <Route
+              path="/provider/reset-password"
+              element={<ProviderResetPassword />}
+          />
 
         {/* =================================================
             PROVIDER VERIFICATION
@@ -231,6 +304,8 @@ function App() {
 
           <Route path="/provider/services/edit/:id" element={<EditService />} />
 
+          
+
           {/* Service Requests */}
 
           <Route path="/provider/requests" element={<ProviderRequests />} />
@@ -255,6 +330,8 @@ function App() {
 
           <Route path="/provider/bookings" element={<ProviderBookings />} />
 
+          
+
           {/* Earnings */}
 
           <Route
@@ -278,20 +355,17 @@ function App() {
 
        <Route path="/provider/settings" element={<ProviderSettings />} />
 
-          {/* Help */}
+             {/* Help & Support */}
+    <Route path="/provider/help" element={<ProviderHelpCenter />} />
 
-          <Route
-            path="/provider/help"
-            element={
-              <div className="min-h-[calc(100vh-80px)] bg-slate-50 p-6">
-                <div className="mx-auto max-w-7xl">
-                  <h1 className="text-2xl font-bold text-slate-900">
-                    Help & Support
-                  </h1>
-                </div>
-              </div>
-            }
-          />
+    <Route path="/provider/help/faqs" element={<ProviderFAQs />} />
+
+    <Route path="/provider/help/contact" element={<ProviderContactSupport />} />
+  
+    <Route path="/provider/help/report-problem" element={<ProviderReportProblem />} />
+    
+    <Route path="/provider/help/requests" element={<ProviderSupportRequests />} />
+         
         </Route>
 
         {/* =================================================
@@ -318,6 +392,10 @@ function App() {
            <Route path="/admin/profile" element={<AdminProfile />}/>
 
            <Route path="/admin/feedback" element={<AdminFeedback />} />
+
+           <Route path="/admin/faqs" element={<AdminFAQs />} />
+
+           <Route path="/admin/support-requests" element={<AdminSupportRequests />}/>
         </Route>
 
         {/* =================================================

@@ -614,12 +614,11 @@ function Login() {
 
               {/* FORGOT PASSWORD */}
               <div className="mt-1.5 text-right">
-                <Link
-                  to="/forgot-password"
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-500 transition-colors"
-                >
-                  Forgot password?
-                </Link>
+             <div className="forgot-password-link">
+    <Link to="/forgot-password">
+        Forgot Password?
+    </Link>
+</div>
               </div>
             </div>
 

@@ -368,6 +368,16 @@ const ProviderLogin = () => {
 
               </div>
 
+              {/* Forgot Password */}
+            <div className="flex justify-end -mt-1">
+                <Link
+                    to="/provider/forgot-password"
+                    className="text-xs font-semibold text-blue-600 transition hover:text-blue-800 hover:underline"
+                >
+                    Forgot Password?
+                </Link>
+            </div>
+
               {/* Sign In Button */}
 
               <button

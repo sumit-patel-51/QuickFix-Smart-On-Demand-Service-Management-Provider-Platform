@@ -170,14 +170,30 @@ body {
     font-size: 14px;
 }
 
+.auth-footer {
+    margin-top: 25px;
+    text-align: center;
+}
+
 .auth-footer a {
-    color: #4f46e5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #7055db;
+    font-size: 14px;
     font-weight: 600;
     text-decoration: none;
+    transition: all 0.2s ease;
 }
 
 .auth-footer a:hover {
-    text-decoration: underline;
+    color: #5940c4;
+}
+
+.auth-footer a svg {
+    flex-shrink: 0;
+    display: block;
 }
 
 /* Mobile */
@@ -185,5 +201,304 @@ body {
 @media (max-width: 500px) {
     .auth-card {
         padding: 25px 20px;
+    }
+}
+
+
+/* =========================================
+   FORGOT PASSWORD DESIGN
+========================================= */
+
+.forgot-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 22px;
+    background: #f0edff;
+    color: #7055db;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 22px;
+}
+
+.auth-card {
+    animation: authFadeIn 0.4s ease;
+}
+
+@keyframes authFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Email input icon */
+
+.auth-input-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.auth-input-icon > svg {
+    position: absolute;
+    left: 14px;
+    color: #8b86a1;
+    pointer-events: none;
+}
+
+.auth-input-icon input {
+    width: 100%;
+    padding-left: 45px !important;
+}
+
+/* Forgot password link */
+
+.forgot-password-link {
+    display: flex;
+    justify-content: flex-end;
+    margin: -5px 0 18px;
+}
+
+.forgot-password-link a {
+    color: #7055db;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.forgot-password-link a:hover {
+    color: #5740ba;
+    text-decoration: underline;
+}
+
+/* OTP email */
+
+.otp-email {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #7055db;
+    background: #f5f2ff;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 18px 0;
+    overflow-wrap: anywhere;
+}
+
+/* Generated OTP */
+
+.generated-otp-box {
+    background: #f0edff;
+    border: 1px dashed #7055db;
+    border-radius: 14px;
+    padding: 18px;
+    text-align: center;
+    margin: 18px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.generated-otp-box span {
+    color: #62578d;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.generated-otp-box strong {
+    color: #7055db;
+    font-size: 32px;
+    letter-spacing: 9px;
+}
+
+.generated-otp-box small {
+    color: #888;
+    font-size: 11px;
+}
+
+/* OTP expiry */
+
+.otp-expiry {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    color: #777;
+    font-size: 12px;
+    margin-bottom: 18px;
+}
+
+.otp-expiry strong {
+    color: #7055db;
+}
+
+/* OTP input */
+
+.otp-input {
+    text-align: center;
+    letter-spacing: 13px;
+    font-size: 25px !important;
+    font-weight: 700;
+    padding: 15px !important;
+    color: #30265c;
+}
+
+.otp-input::placeholder {
+    letter-spacing: 10px;
+    color: #c9c5d6;
+}
+
+/* Resend section */
+
+.resend-section {
+    text-align: center;
+    margin-top: 22px;
+}
+
+.resend-section p {
+    color: #777;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.resend-section span {
+    font-size: 13px;
+    color: #777;
+}
+
+.resend-btn {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    color: #7055db !important;
+    font-weight: 700;
+    cursor: pointer;
+    width: auto !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.resend-btn:hover {
+    text-decoration: underline;
+}
+
+/* Password eye icons */
+
+.password-box {
+    position: relative;
+}
+
+.password-box input {
+    width: 100%;
+    padding-right: 48px !important;
+}
+
+.password-box .password-toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 35px;
+    height: 35px;
+    padding: 0;
+    background: transparent !important;
+    border: none !important;
+    color: #777 !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.password-box .password-toggle:hover {
+    color: #7055db !important;
+}
+
+/* Password requirements */
+
+.password-rules {
+    background: #f8f7fc;
+    border: 1px solid #ece9f5;
+    border-radius: 12px;
+    padding: 14px;
+    margin: 15px 0 20px;
+}
+
+.password-rules > p {
+    font-size: 13px;
+    font-weight: 700;
+    color: #39334d;
+    margin-bottom: 12px;
+}
+
+.rule-valid,
+.rule-invalid {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12px;
+    margin: 8px 0;
+}
+
+.rule-valid {
+    color: #15965b;
+}
+
+.rule-invalid {
+    color: #888;
+}
+
+/* Password matching */
+
+.password-match {
+    color: #15965b;
+    font-size: 12px;
+    margin-top: 7px;
+}
+
+.password-mismatch {
+    color: #dc3545;
+    font-size: 12px;
+    margin-top: 7px;
+}
+
+/* Loading animation */
+
+.spin {
+    animation: authSpin 1s linear infinite;
+}
+
+@keyframes authSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Responsive */
+
+@media (max-width: 480px) {
+
+    .auth-card {
+        width: 100%;
+        padding: 25px 20px;
+    }
+
+    .generated-otp-box strong {
+        font-size: 27px;
+    }
+
+    .otp-input {
+        font-size: 22px !important;
+        letter-spacing: 10px;
     }
 }

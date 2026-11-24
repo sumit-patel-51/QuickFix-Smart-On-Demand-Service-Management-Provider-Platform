@@ -7,7 +7,8 @@ use App\Http\Controllers\Admin\AdminServiceRequestController;
 use App\Http\Controllers\Admin\AdminProfileController;
 use App\Http\Controllers\Admin\AdminReviewController;
 use App\Http\Controllers\Admin\AdminDashboardController;
-
+use App\Http\Controllers\Admin\AdminFaqController;
+use App\Http\Controllers\Admin\AdminSupportRequestController;
 
 
 use App\Http\Controllers\Provider\ProviderBookingController;
@@ -25,7 +26,8 @@ use App\Http\Controllers\Provider\ProviderServiceController;
 use App\Http\Controllers\Provider\ProviderServiceRequestController;
 use App\Http\Controllers\Provider\ProviderProfileController;
 use App\Http\Controllers\Provider\ProviderSettingsController;
-
+use App\Http\Controllers\Provider\ProviderFaqController;
+use App\Http\Controllers\Provider\ProviderSupportController;
 
 
 
@@ -33,7 +35,9 @@ use App\Http\Controllers\Provider\ProviderSettingsController;
 use App\Http\Controllers\Api\Customer\NearbyProviderController;
 use App\Http\Controllers\Api\Customer\CustomerSettingsController;
 use App\Http\Controllers\Api\Customer\CustomerReviewController;
-
+use App\Http\Controllers\Api\Customer\CustomerSupportController;
+use App\Http\Controllers\Api\Customer\CustomerFaqController;
+use App\Http\Controllers\Auth\PasswordResetController;
 /*
 |--------------------------------------------------------------------------
 | Public Routes
@@ -61,6 +65,76 @@ Route::post('/provider/login', [AuthController::class, 'loginProvider']);
 
 Route::get('/services', [ServiceController::class, 'index']);
 Route::get('/services/{id}', [ServiceController::class, 'show']);
+
+
+/*
+|--------------------------------------------------------------------------
+| Forgot Password Routes
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('password')->group(function () {
+
+    Route::post(
+        '/forgot',
+        [PasswordResetController::class, 'sendOtp']
+    )->middleware('throttle:3,1');
+
+    Route::post(
+        '/verify-otp',
+        [PasswordResetController::class, 'verifyOtp']
+    )->middleware('throttle:10,1');
+
+    Route::post(
+        '/reset',
+        [PasswordResetController::class, 'resetPassword']
+    )->middleware('throttle:5,1');
+
+});
+
+/*
+|--------------------------------------------------------------------------
+| Provider Forgot Password
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('provider/password')->group(function () {
+
+    Route::post('/forgot', [
+        PasswordResetController::class,
+        'sendProviderOtp'
+    ])->middleware('throttle:3,1');
+
+    Route::post('/verify-otp', [
+        PasswordResetController::class,
+        'verifyProviderOtp'
+    ])->middleware('throttle:10,1');
+
+    Route::post('/reset', [
+        PasswordResetController::class,
+        'resetProviderPassword'
+    ])->middleware('throttle:5,1');
+
+});
+
+// Admin Forgot Password Routes
+Route::prefix('admin/password')->group(function () {
+    Route::post('/forgot', [
+        PasswordResetController::class,
+        'sendAdminOtp'
+    ])->middleware('throttle:3,1');
+
+    Route::post('/verify-otp', [
+        PasswordResetController::class,
+        'verifyAdminOtp'
+    ])->middleware('throttle:10,1');
+
+    Route::post('/reset', [
+        PasswordResetController::class,
+        'resetAdminPassword'
+    ])->middleware('throttle:5,1');
+});
+
 /*
 |--------------------------------------------------------------------------
 | Authenticated Customer Routes
@@ -69,7 +143,17 @@ Route::get('/services/{id}', [ServiceController::class, 'show']);
 
 Route::middleware('auth:sanctum')->prefix('customer')->group(function () {
 
+    // Customer FAQs
+Route::prefix('faqs')->group(function () {
 
+    Route::get('/', [CustomerFaqController::class, 'index']);
+
+    Route::get('/categories', [CustomerFaqController::class, 'categories']);
+
+    Route::get('/{id}', [CustomerFaqController::class, 'show'])
+        ->whereNumber('id');
+
+});
 
     // Get logged-in customer profile 
  
@@ -160,6 +244,42 @@ Route::middleware('auth:sanctum')->prefix('customer')->group(function () {
         [CustomerReviewController::class, 'index']
     );
 
+
+    Route::prefix('help')->group(function () {
+
+    Route::post('/contact', [
+        CustomerSupportController::class,
+        'contact'
+    ]);
+
+    Route::post('/report-problem', [
+        CustomerSupportController::class,
+        'reportProblem'
+    ]);
+
+    Route::get('/requests', [
+        CustomerSupportController::class,
+        'myRequests'
+    ]);
+
+    Route::get('/requests/{id}', [
+        CustomerSupportController::class,
+        'show'
+    ])->whereNumber('id');
+
+    Route::post('/requests/{id}/reply', [
+        CustomerSupportController::class,
+        'reply'
+    ])->whereNumber('id');
+
+    Route::post('/requests/{id}/close', [
+        CustomerSupportController::class,
+        'close'
+    ])->whereNumber('id');
+
+
+});
+
 });
 
 
@@ -167,6 +287,68 @@ Route::middleware('auth:sanctum')->prefix('customer')->group(function () {
 
 //Provider Routes
 Route::middleware('auth:sanctum')->prefix('provider')->group(function () {
+
+    // ==========================================
+// PROVIDER FAQ ROUTES
+// ==========================================
+
+Route::get('/faqs/categories', [
+    ProviderFaqController::class,
+    'categories'
+]);
+
+Route::get('/faqs', [
+    ProviderFaqController::class,
+    'index'
+]);
+
+Route::get('/faqs/{id}', [
+    ProviderFaqController::class,
+    'show'
+]);
+
+// PROVIDER HELP & SUPPORT
+
+Route::prefix('help')->group(function () {
+
+    // Contact Support
+    Route::post('/contact', [
+        ProviderSupportController::class,
+        'contact'
+    ]);
+
+    // Report a Problem
+    Route::post('/report-problem', [
+        ProviderSupportController::class,
+        'reportProblem'
+    ]);
+
+    // My Support Requests
+    Route::get('/requests', [
+        ProviderSupportController::class,
+        'myRequests'
+    ]);
+
+    // Single Request Details
+    Route::get('/requests/{id}', [
+        ProviderSupportController::class,
+        'show'
+    ]);
+
+    // Reply to Request
+    Route::post('/requests/{id}/reply', [
+        ProviderSupportController::class,
+        'reply'
+    ]);
+
+    // Close Request
+    Route::put('/requests/{id}/close', [
+        ProviderSupportController::class,
+        'close'
+    ]);
+
+});
+
 
     /*
     |--------------------------------------------------------------------------
@@ -401,6 +583,10 @@ Route::middleware('auth:sanctum')->prefix('provider')->group(function () {
     );
 
 
+// PROVIDER HELP & SUPPORT
+
+
+
 
 
 });
@@ -586,4 +772,110 @@ Route::prefix('admin/services')->group(function () {
     Route::get('/admin/reviews', [AdminReviewController::class, 'index']);
 
     Route::get('/admin/dashboard',[AdminDashboardController::class, 'index'] );
+
+
+/*
+|--------------------------------------------------------------------------
+| Admin FAQ Management
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('admin/faqs')->group(function () {
+
+    // Statistics
+    Route::get('/stats', [
+        AdminFaqController::class,
+        'stats'
+    ]);
+
+    // FAQ Categories
+    Route::get('/categories', [
+        AdminFaqController::class,
+        'categories'
+    ]);
+
+    // All FAQs
+    Route::get('/', [
+        AdminFaqController::class,
+        'index'
+    ]);
+
+    // Create FAQ
+    Route::post('/', [
+        AdminFaqController::class,
+        'store'
+    ]);
+
+    // Single FAQ
+    Route::get('/{id}', [
+        AdminFaqController::class,
+        'show'
+    ])->whereNumber('id');
+
+    // Update FAQ
+    Route::put('/{id}', [
+        AdminFaqController::class,
+        'update'
+    ])->whereNumber('id');
+
+    // Toggle Status
+    Route::patch('/{id}/toggle-status', [
+        AdminFaqController::class,
+        'toggleStatus'
+    ])->whereNumber('id');
+
+    // Delete FAQ
+    Route::delete('/{id}', [
+        AdminFaqController::class,
+        'destroy'
+    ])->whereNumber('id');
+
+});
+
+
+Route::prefix('admin/support')->group(function () {
+
+    Route::get('/stats', [
+        AdminSupportRequestController::class,
+        'stats'
+    ]);
+
+    Route::get('/admins', [
+        AdminSupportRequestController::class,
+        'admins'
+    ]);
+
+    Route::get('/requests', [
+        AdminSupportRequestController::class,
+        'index'
+    ]);
+
+    Route::get('/requests/{id}', [
+        AdminSupportRequestController::class,
+        'show'
+    ])->whereNumber('id');
+
+    Route::post('/requests/{id}/reply', [
+        AdminSupportRequestController::class,
+        'reply'
+    ])->whereNumber('id');
+
+    Route::patch('/requests/{id}/status', [
+        AdminSupportRequestController::class,
+        'updateStatus'
+    ])->whereNumber('id');
+
+    Route::patch('/requests/{id}/priority', [
+        AdminSupportRequestController::class,
+        'updatePriority'
+    ])->whereNumber('id');
+
+    Route::patch('/requests/{id}/assign', [
+        AdminSupportRequestController::class,
+        'assign'
+    ])->whereNumber('id');
+
+});
+
+
 });

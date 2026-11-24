@@ -1,5 +1,6 @@
 
 import React from "react";
+
 import {
   LayoutDashboard,
   Users,
@@ -12,6 +13,8 @@ import {
   ChevronRight,
   Star,
   ChevronLeft,
+  HelpCircle,
+  Headset,
   ChevronRight as ExpandIcon,
 } from "lucide-react";
 
@@ -57,6 +60,16 @@ const AdminSidebar = ({
       name: "Feedback",
       path: "/admin/feedback",
       icon: Star,
+    },
+    {
+      name: "FAQ Management",
+      path: "/admin/faqs",
+      icon: HelpCircle,
+    },
+    {
+      name: "Support Requests",
+      path: "/admin/support-requests",
+      icon: Headset,
     },
   ];
 
@@ -150,30 +163,25 @@ const AdminSidebar = ({
           lg:translate-x-0
         `}
       >
-        {/* Brand */}
+        {/* Brand / Admin Logo */}
         <div
-          className={`flex h-16 shrink-0 items-center border-b border-slate-100 ${
+          className={`flex h-20 shrink-0 items-center border-b border-slate-100 ${
             collapsed
               ? "justify-center px-2"
-              : "justify-between px-5"
+              : "justify-between px-4"
           }`}
         >
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-200">
-              <Wrench size={18} strokeWidth={2.4} />
-            </div>
-
-            {!collapsed && (
-              <div>
-                <h2 className="text-sm font-bold tracking-tight text-slate-900">
-                  Quick<span className="text-blue-600">Service</span>
-                </h2>
-
-                <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                  Admin Portal
-                </p>
-              </div>
-            )}
+          <div className="flex min-w-0 items-center justify-center">
+            <img
+              src="/Quick_Admin_Logos/admintext.png"
+              alt="QuickService Admin Logo"
+              title="QuickService Admin Portal"
+              className={`object-contain transition-all duration-300 ${
+                collapsed
+                  ? "h-10 w-10"
+                  : "h-14 w-full max-w-[195px]"
+              }`}
+            />
           </div>
 
           {/* Mobile Close */}
@@ -181,7 +189,7 @@ const AdminSidebar = ({
             type="button"
             onClick={onClose}
             aria-label="Close sidebar"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 lg:hidden"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 lg:hidden"
           >
             <X size={18} />
           </button>
@@ -193,7 +201,7 @@ const AdminSidebar = ({
           onClick={onToggle}
           title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="absolute -right-3 top-[76px] z-50 hidden h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-md transition hover:bg-blue-50 hover:text-blue-600 lg:flex"
+          className="absolute -right-3 top-[88px] z-50 hidden h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-md transition hover:bg-blue-50 hover:text-blue-600 lg:flex"
         >
           {collapsed ? (
             <ExpandIcon size={15} />
@@ -264,26 +272,7 @@ const AdminSidebar = ({
           </div>
         </nav>
 
-        {/* Logout */}
-        <div className="shrink-0 border-t border-slate-100 p-3">
-          <button
-            type="button"
-            onClick={onLogout}
-            title={collapsed ? "Sign Out" : ""}
-            className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 ${
-              collapsed ? "justify-center" : ""
-            }`}
-          >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 group-hover:bg-red-100">
-              <LogOut
-                size={17}
-                className="transition-transform group-hover:-translate-x-0.5"
-              />
-            </div>
-
-            {!collapsed && <span>Sign Out</span>}
-          </button>
-        </div>
+       
       </aside>
     </>
   );

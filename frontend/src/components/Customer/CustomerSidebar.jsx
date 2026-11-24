@@ -84,11 +84,6 @@ const CustomerSidebar = ({ isOpen, onClose, onLogout }) => {
        path:"/customer/my-requests",
       icon: MapPin,
     },
-    {
-      name: "Favorites",
-      path: "/customer/favorites",
-      icon: Heart,
-    },
   ];
 
   // Account Menu
@@ -259,7 +254,7 @@ const CustomerSidebar = ({ isOpen, onClose, onLogout }) => {
         </nav>
 
         {/* Logout */}
-        <div className="border-t border-gray-100 p-4">
+        {/* <div className="border-t border-gray-100 p-4">
           <button
             type="button"
             onClick={onLogout || handleLogout}
@@ -273,7 +268,7 @@ const CustomerSidebar = ({ isOpen, onClose, onLogout }) => {
               <span>Sign Out</span>
             </div>
           </button>
-        </div>
+        </div> */}
       </aside>
     </>
   );

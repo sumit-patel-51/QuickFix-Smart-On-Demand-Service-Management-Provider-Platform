@@ -1,15 +1,15 @@
+
 import React, { useEffect, useRef, useState } from "react";
 import {
   Menu,
   Bell,
   ChevronDown,
   User,
-  Settings,
   LogOut,
-  Search,
   Wrench,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import Swal from "sweetalert2";
 
 const AdminNavbar = ({ onMenuClick, onLogout }) => {
   const [user, setUser] = useState({});
@@ -95,6 +95,31 @@ const AdminNavbar = ({ onMenuClick, onLogout }) => {
     return "A";
   };
 
+  // Logout Confirmation
+  const handleLogout = async () => {
+    const result = await Swal.fire({
+      title: "Are you sure?",
+      text: "You will be logged out of your admin account.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#2563eb",
+      cancelButtonColor: "#64748b",
+      confirmButtonText: "Yes, Sign Out",
+      cancelButtonText: "Cancel",
+      reverseButtons: true,
+      customClass: {
+        popup: "rounded-2xl",
+        confirmButton: "rounded-lg px-4 py-2",
+        cancelButton: "rounded-lg px-4 py-2",
+      },
+    });
+
+    if (result.isConfirmed) {
+      setIsDropdownOpen(false);
+      onLogout?.();
+    }
+  };
+
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
@@ -124,8 +149,6 @@ const AdminNavbar = ({ onMenuClick, onLogout }) => {
               Quick<span className="text-blue-600">Service</span>
             </span>
           </div>
-
-      
         </div>
 
         {/* Right */}
@@ -164,8 +187,8 @@ const AdminNavbar = ({ onMenuClick, onLogout }) => {
                   <button
                     type="button"
                     onClick={() =>
-                      setNotifications(
-                        notifications.map((n) => ({
+                      setNotifications((prev) =>
+                        prev.map((n) => ({
                           ...n,
                           read: true,
                         }))
@@ -266,23 +289,12 @@ const AdminNavbar = ({ onMenuClick, onLogout }) => {
                   My Profile
                 </Link>
 
-                {/* <Link
-                  to="/admin/settings"
-                  onClick={() => setIsDropdownOpen(false)}
-                  className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-xs text-slate-600 hover:bg-blue-50 hover:text-blue-600"
-                >
-                  <Settings size={15} />
-                  Settings
-                </Link> */}
-
                 <div className="my-1 h-px bg-slate-100" />
 
+                {/* Logout */}
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsDropdownOpen(false);
-                    onLogout();
-                  }}
+                  onClick={handleLogout}
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium text-red-600 hover:bg-red-50"
                 >
                   <LogOut size={15} />
