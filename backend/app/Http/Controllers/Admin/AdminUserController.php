@@ -278,6 +278,129 @@ class AdminUserController extends Controller
         }
     }
 
+
+/**
+ * Export all filtered customers as CSV
+ */
+public function export(Request $request)
+{
+    // Admin authorization
+    $adminCheck = $this->checkAdmin($request);
+
+    if ($adminCheck) {
+        return $adminCheck;
+    }
+
+    try {
+        $query = User::where('role', 'customer')
+            ->withCount('serviceRequests');
+
+        // Search filter
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'LIKE', "%{$search}%")
+                    ->orWhere('email', 'LIKE', "%{$search}%")
+                    ->orWhere('phone', 'LIKE', "%{$search}%");
+
+                // Search by customer ID
+                if (ctype_digit($search)) {
+                    $q->orWhere('id', $search);
+                }
+            });
+        }
+
+        // Status filter
+        if ($request->filled('status') &&
+            $request->status !== 'all') {
+
+            $request->validate([
+                'status' => 'in:active,inactive,suspended',
+            ]);
+
+            $query->where('status', $request->status);
+        }
+
+        // Allowed sorting columns
+        $sortColumns = [
+            'id' => 'id',
+            'name' => 'name',
+            'email' => 'email',
+            'joined' => 'created_at',
+            'created_at' => 'created_at',
+            'bookings' => 'service_requests_count',
+        ];
+
+        $sort = $request->input('sort', 'id');
+        $sortField = $sortColumns[$sort] ?? 'id';
+
+        $direction = $request->input('direction', 'asc');
+        $direction = in_array($direction, ['asc', 'desc'])
+            ? $direction
+            : 'asc';
+
+        $query->orderBy($sortField, $direction);
+
+        // Stream complete filtered data (no pagination)
+        $fileName = 'customers_export_' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($query) {
+
+            $handle = fopen('php://output', 'w');
+
+            // UTF-8 BOM for Microsoft Excel
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            // CSV headings
+            fputcsv($handle, [
+                'Customer ID',
+                'Customer Name',
+                'Email',
+                'Phone',
+                'Account Status',
+                'Registration Date',
+                'Total Service Requests',
+            ]);
+
+            // Chunk prevents loading all records into memory
+            $query->chunk(500, function ($customers) use ($handle) {
+
+                foreach ($customers as $customer) {
+
+                    fputcsv($handle, [
+                        $customer->id,
+                        $customer->name,
+                        $customer->email,
+                        $customer->phone ?? 'N/A',
+                        ucfirst($customer->status),
+                        $customer->created_at
+                            ? $customer->created_at->format('Y-m-d')
+                            : 'N/A',
+                        $customer->service_requests_count,
+                    ]);
+                }
+            });
+
+            fclose($handle);
+
+        }, $fileName, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
+
+    } catch (\Exception $e) {
+
+        \Log::error('Customer CSV Export Failed: ' . $e->getMessage());
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Failed to export customers.',
+        ], 500);
+    }
+}
+
+
     /**
      * Get user statistics
      */

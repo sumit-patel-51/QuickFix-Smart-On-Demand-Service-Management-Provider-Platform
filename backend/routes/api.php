@@ -606,6 +606,11 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
+       Route::get('/admin/users/export', [
+    AdminUserController::class,
+    'export'
+]);
+
     Route::get(
         '/admin/users',
         [AdminUserController::class, 'index']
@@ -636,6 +641,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
         [AdminUserController::class, 'destroy']
     );
 
+ 
 
     /*
     |--------------------------------------------------------------------------
@@ -647,6 +653,12 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
         '/admin/providers',
         [AdminProviderController::class, 'index']
     );
+
+    // Provider CSV Export
+Route::get(
+    '/admin/providers/export',
+    [AdminProviderController::class, 'export']
+);
 
     Route::get(
         '/admin/providers/{id}',
@@ -683,17 +695,25 @@ Route::prefix('admin/services')->group(function () {
         'stats'
     ]);
 
+
     // Categories
     Route::get('/categories', [
         AdminServiceController::class,
         'categories'
     ]);
 
+    
+
     // List services
     Route::get('/', [
         AdminServiceController::class,
         'index'
     ]);
+
+        Route::get(
+    '/export',
+    [AdminServiceController::class, 'export']
+);
 
     // Add service
     Route::post('/', [
@@ -765,11 +785,19 @@ Route::prefix('admin/services')->group(function () {
 
      Route::get('/admin/profile', [AdminProfileController::class, 'show']);
 
+     
+
     Route::put('/admin/profile', [AdminProfileController::class, 'update']);
 
     Route::post('/admin/profile/change-password', [ AdminProfileController::class,'changePassword']);
 
     Route::get('/admin/reviews', [AdminReviewController::class, 'index']);
+
+    // Admin Reviews CSV Export
+Route::get('/admin/reviews/export', [
+    AdminReviewController::class,
+    'export'
+]);
 
     Route::get('/admin/dashboard',[AdminDashboardController::class, 'index'] );
 
@@ -849,6 +877,11 @@ Route::prefix('admin/support')->group(function () {
         AdminSupportRequestController::class,
         'index'
     ]);
+
+    Route::get(
+    '/requests/export',
+    [AdminSupportRequestController::class, 'export']
+);
 
     Route::get('/requests/{id}', [
         AdminSupportRequestController::class,

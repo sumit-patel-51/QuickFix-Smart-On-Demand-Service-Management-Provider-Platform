@@ -18,6 +18,7 @@ import {
   ArrowUp,
   ArrowDown,
   ExternalLink,
+  Download,
 } from "lucide-react";
 import api from "../../api/axios";
 import Swal from "sweetalert2";
@@ -42,6 +43,8 @@ const Providers = () => {
   const [perPage] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+
+  const [exporting, setExporting] = useState(false);
 
   // Sorting
   const [sortConfig, setSortConfig] = useState({
@@ -153,6 +156,69 @@ const Providers = () => {
       setLoading(false);
     }
   };
+
+
+// --------------------------------------------------
+// Export Providers CSV
+// --------------------------------------------------
+
+const exportProvidersCSV = async () => {
+  try {
+    setExporting(true);
+
+    const response = await api.get("/admin/providers/export", {
+      params: {
+        search: search.trim() || undefined,
+        status: status !== "all" ? status : undefined,
+        sort: sortConfig.key,
+        direction:
+          sortConfig.direction === "ascending" ? "asc" : "desc",
+      },
+      responseType: "blob",
+    });
+
+    const blob = new Blob([response.data], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.setAttribute(
+      "download",
+      `providers_export_${new Date().toISOString().slice(0, 10)}.csv`
+    );
+
+    document.body.appendChild(link);
+    link.click();
+
+    link.remove();
+    window.URL.revokeObjectURL(url);
+
+    Swal.fire({
+      icon: "success",
+      title: "Export Successful!",
+      text: "Provider CSV file downloaded successfully.",
+      timer: 2000,
+      showConfirmButton: false,
+    });
+
+  } catch (error) {
+    console.error("Provider CSV Export Error:", error);
+
+    Swal.fire({
+      icon: "error",
+      title: "Export Failed!",
+      text: "Unable to export providers. Please check the backend export API.",
+      confirmButtonColor: "#2563eb",
+    });
+
+  } finally {
+    setExporting(false);
+  }
+};
+
 
   // --------------------------------------------------
   // Sorting
@@ -423,13 +489,30 @@ const Providers = () => {
             </p>
           </div>
 
-          <button
-            onClick={fetchProviders}
-            className="flex w-fit items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
-          >
-            <Clock size={16} />
-            Refresh
-          </button>
+         <div className="flex flex-wrap items-center gap-2">
+
+  {/* Export CSV */}
+  <button
+    type="button"
+    onClick={exportProvidersCSV}
+    disabled={exporting}
+    className="flex w-fit items-center gap-2 rounded-lg border border-blue-200 bg-white px-4 py-2.5 text-sm font-semibold text-blue-600 shadow-sm transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+  >
+    <Download size={16} />
+    {exporting ? "Exporting..." : "Export CSV"}
+  </button>
+
+  {/* Refresh */}
+  <button
+    onClick={fetchProviders}
+    disabled={loading}
+    className="flex w-fit items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-60"
+  >
+    <Clock size={16} />
+    Refresh
+  </button>
+
+</div>
         </div>
 
         {/* -------------------------------- Stats -------------------------------- */}

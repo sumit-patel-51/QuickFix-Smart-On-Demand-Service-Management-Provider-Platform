@@ -422,4 +422,121 @@ class AdminSupportRequestController extends Controller
             'data' => $admins,
         ]);
     }
+
+    /*
+|--------------------------------------------------------------------------
+| Export Support Requests CSV
+|--------------------------------------------------------------------------
+*/
+
+public function export(Request $request)
+{
+    $query = SupportRequest::with([
+        'user:id,name,email,phone',
+        'assignedAdmin:id,name,email',
+    ]);
+
+    // Search filter
+    if ($request->filled('search')) {
+        $search = trim($request->search);
+
+        $query->where(function ($q) use ($search) {
+            if (ctype_digit($search)) {
+                $q->where('id', (int) $search);
+            }
+
+            $q->orWhere('subject', 'like', "%{$search}%")
+                ->orWhereHas('user', function ($userQuery) use ($search) {
+                    $userQuery->where('name', 'like', "%{$search}%");
+                });
+        });
+    }
+
+    // Requester filter
+    if ($request->filled('requester_type') && $request->requester_type !== 'all') {
+        $query->where('requester_type', $request->requester_type);
+    }
+
+    // Request type filter
+    if ($request->filled('request_type') && $request->request_type !== 'all') {
+        $query->where('request_type', $request->request_type);
+    }
+
+    // Priority filter
+    if ($request->filled('priority') && $request->priority !== 'all') {
+        $query->where('priority', $request->priority);
+    }
+
+    // Status filter
+    if ($request->filled('status') && $request->status !== 'all') {
+        $query->where('status', $request->status);
+    }
+
+    $fileName = 'support-requests-' . now()->format('Y-m-d') . '.csv';
+
+    return response()->streamDownload(function () use ($query) {
+        $handle = fopen('php://output', 'w');
+
+        // Excel UTF-8 support
+        fwrite($handle, "\xEF\xBB\xBF");
+
+        fputcsv($handle, [
+            'Ticket ID',
+            'Requester Name',
+            'Requester Email',
+            'Requester Phone',
+            'Requester Type',
+            'Subject',
+            'Category',
+            'Request Type',
+            'Priority',
+            'Status',
+            'Assigned Admin',
+            'Service Request ID',
+            'Message',
+            'Created At',
+            'Updated At',
+        ]);
+
+        // Prevent CSV formula injection
+        $safeCsvValue = function ($value) {
+            $value = (string) ($value ?? '');
+
+            if (preg_match('/^[\s]*[=+\-@]/u', $value)) {
+                return "'" . $value;
+            }
+
+            return $value;
+        };
+
+        $query->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->chunk(500, function ($tickets) use ($handle, $safeCsvValue) {
+                foreach ($tickets as $ticket) {
+                    fputcsv($handle, [
+                        $safeCsvValue('TKT-' . str_pad($ticket->id, 5, '0', STR_PAD_LEFT)),
+                        $safeCsvValue($ticket->user?->name),
+                        $safeCsvValue($ticket->user?->email),
+                        $safeCsvValue($ticket->user?->phone),
+                        $safeCsvValue($ticket->requester_type),
+                        $safeCsvValue($ticket->subject),
+                        $safeCsvValue($ticket->category),
+                        $safeCsvValue($ticket->request_type),
+                        $safeCsvValue($ticket->priority),
+                        $safeCsvValue($ticket->status),
+                        $safeCsvValue($ticket->assignedAdmin?->name ?? 'Unassigned'),
+                        $safeCsvValue($ticket->service_request_id),
+                        $safeCsvValue($ticket->message),
+                        $safeCsvValue($ticket->created_at?->format('Y-m-d H:i:s')),
+                        $safeCsvValue($ticket->updated_at?->format('Y-m-d H:i:s')),
+                    ]);
+                }
+            });
+
+        fclose($handle);
+    }, $fileName, [
+        'Content-Type' => 'text/csv; charset=UTF-8',
+        'Cache-Control' => 'no-store, no-cache',
+    ]);
+}
 }

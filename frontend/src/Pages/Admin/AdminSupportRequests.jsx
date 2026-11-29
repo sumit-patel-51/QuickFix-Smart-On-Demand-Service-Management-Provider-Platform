@@ -31,6 +31,7 @@ import {
     RotateCcw,
     UserCheck,
     AlertTriangle,
+    Download,
 } from "lucide-react";
 
 const initialStats = {
@@ -133,7 +134,7 @@ function AdminSupportRequests() {
     const [replyMessage, setReplyMessage] = useState("");
     const [replyAttachment, setReplyAttachment] = useState(null);
     const [sendingReply, setSendingReply] = useState(false);
-
+    const [exporting, setExporting] = useState(false);
     const [updating, setUpdating] = useState(false);
 
     const fetchStats = useCallback(async () => {
@@ -238,6 +239,80 @@ function AdminSupportRequests() {
         fetchStats();
         fetchAdmins();
     };
+
+    const handleExportCSV = async () => {
+    try {
+        setExporting(true);
+
+        const params = {};
+
+        if (search.trim()) {
+            params.search = search.trim();
+        }
+
+        if (requesterType !== "all") {
+            params.requester_type = requesterType;
+        }
+
+        if (requestType !== "all") {
+            params.request_type = requestType;
+        }
+
+        if (priority !== "all") {
+            params.priority = priority;
+        }
+
+        if (status !== "all") {
+            params.status = status;
+        }
+
+        const response = await api.get(
+            "/admin/support/requests/export",
+            {
+                params,
+                responseType: "blob",
+            }
+        );
+
+        const blob = new Blob(
+            [response.data],
+            { type: "text/csv;charset=utf-8;" }
+        );
+
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.setAttribute(
+            "download",
+            `support-requests-${new Date().toISOString().slice(0, 10)}.csv`
+        );
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        window.URL.revokeObjectURL(url);
+
+        Swal.fire({
+            icon: "success",
+            title: "Export Successful",
+            text: "Support requests CSV downloaded successfully.",
+            timer: 1800,
+            showConfirmButton: false,
+        });
+    } catch (error) {
+        console.error("Support CSV export error:", error);
+
+        Swal.fire(
+            "Export Failed",
+            "Unable to export support requests. Please try again.",
+            "error"
+        );
+    } finally {
+        setExporting(false);
+    }
+};
 
     const openTicket = async (id) => {
         try {
@@ -450,17 +525,35 @@ function AdminSupportRequests() {
                     </p>
                 </div>
 
-                <button
-                    onClick={refreshAll}
-                    disabled={loading}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:opacity-60"
-                >
-                    <RefreshCw
-                        size={17}
-                        className={loading ? "animate-spin" : ""}
-                    />
-                    Refresh
-                </button>
+               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+
+    <button
+        onClick={handleExportCSV}
+        disabled={exporting || pagination.total === 0}
+        className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+        {exporting ? (
+            <Loader2 size={17} className="animate-spin" />
+        ) : (
+            <Download size={17} />
+        )}
+
+        {exporting ? "Exporting..." : "Export CSV"}
+    </button>
+
+    <button
+        onClick={refreshAll}
+        disabled={loading}
+        className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:opacity-60"
+    >
+        <RefreshCw
+            size={17}
+            className={loading ? "animate-spin" : ""}
+        />
+        Refresh
+    </button>
+
+</div>
             </div>
 
             {/* Statistics */}

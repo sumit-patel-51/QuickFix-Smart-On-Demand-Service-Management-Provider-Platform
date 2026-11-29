@@ -247,25 +247,146 @@ class ReviewController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function providerReviews()
-    {
-        $user = Auth::user();
+  /*
+|--------------------------------------------------------------------------
+| Provider Reviews - Received + Given
+|--------------------------------------------------------------------------
+*/
 
-        $reviews = Review::with(['reviewer:id,name'])
-            ->where('reviewee_id', $user->id)
-            ->where('reviewer_role', 'customer')
-            ->latest()
-            ->get();
+public function providerReviews()
+{
+    $user = Auth::user();
 
-        $averageRating = $reviews->avg('rating');
+    // Check provider profile
+    $provider = $user->provider;
 
+    if (!$provider) {
         return response()->json([
-            'success' => true,
-            'average_rating' => round($averageRating ?? 0, 2),
-            'total_reviews' => $reviews->count(),
-            'reviews' => $reviews,
-        ]);
+            'success' => false,
+            'message' => 'Provider profile not found.',
+        ], 404);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 1. Reviews Received
+    | Customer ne logged-in provider ko review diya hai.
+    |--------------------------------------------------------------------------
+    */
+
+    $receivedReviews = Review::with([
+        'reviewer:id,name,profile_photo',
+        'serviceRequest.service',
+    ])
+        ->where('reviewee_id', $user->id)
+        ->where('reviewer_role', 'customer')
+        ->latest()
+        ->get()
+        ->map(function ($review) {
+            $customer = $review->reviewer;
+
+            return [
+                'id' => $review->id,
+                'rating' => (float) $review->rating,
+                'comment' => $review->comment,
+                'created_at' => $review->created_at,
+                'service_request_id' => $review->service_request_id,
+
+                'service' => [
+                    'name' => $review->serviceRequest?->service?->name ?? 'Service',
+                ],
+
+                'customer' => [
+                    'id' => $customer?->id,
+                    'name' => $customer?->name ?? 'Customer',
+                    'profile_image' => $customer?->profile_photo
+                        ? asset('storage/' . $customer->profile_photo)
+                        : null,
+                ],
+            ];
+        });
+
+    /*
+    |--------------------------------------------------------------------------
+    | 2. Reviews Given
+    | Logged-in provider ne customer ko review diya hai.
+    |--------------------------------------------------------------------------
+    */
+
+    $givenReviews = Review::with([
+        'reviewee:id,name,profile_photo',
+        'serviceRequest.service',
+    ])
+        ->where('reviewer_id', $user->id)
+        ->where('reviewer_role', 'provider')
+        ->latest()
+        ->get()
+        ->map(function ($review) {
+            $customer = $review->reviewee;
+
+            return [
+                'id' => $review->id,
+                'rating' => (float) $review->rating,
+                'comment' => $review->comment,
+                'created_at' => $review->created_at,
+                'service_request_id' => $review->service_request_id,
+
+                'service' => [
+                    'name' => $review->serviceRequest?->service?->name ?? 'Service',
+                ],
+
+                'customer' => [
+                    'id' => $customer?->id,
+                    'name' => $customer?->name ?? 'Customer',
+                    'profile_image' => $customer?->profile_photo
+                        ? asset('storage/' . $customer->profile_photo)
+                        : null,
+                ],
+            ];
+        });
+
+    /*
+    |--------------------------------------------------------------------------
+    | 3. Statistics
+    |--------------------------------------------------------------------------
+    */
+
+    $receivedTotal = $receivedReviews->count();
+    $givenTotal = $givenReviews->count();
+
+    $receivedAverage = $receivedTotal > 0
+        ? round($receivedReviews->avg('rating'), 2)
+        : 0;
+
+    $givenAverage = $givenTotal > 0
+        ? round($givenReviews->avg('rating'), 2)
+        : 0;
+
+    /*
+    |--------------------------------------------------------------------------
+    | 4. Response
+    |--------------------------------------------------------------------------
+    */
+
+    return response()->json([
+        'success' => true,
+
+        // Customer → Provider
+        'received_reviews' => $receivedReviews,
+        'received_total_reviews' => $receivedTotal,
+        'received_average_rating' => $receivedAverage,
+
+        // Provider → Customer
+        'given_reviews' => $givenReviews,
+        'given_total_reviews' => $givenTotal,
+        'given_average_rating' => $givenAverage,
+
+        // Backward compatibility with old frontend keys
+        'reviews' => $receivedReviews,
+        'total_reviews' => $receivedTotal,
+        'average_rating' => $receivedAverage,
+    ]);
+}
 
     //check provider reviewd already
     public function providerCustomerReviewStatus($customerId)

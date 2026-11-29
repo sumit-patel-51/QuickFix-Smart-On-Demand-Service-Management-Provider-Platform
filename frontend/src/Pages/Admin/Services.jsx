@@ -21,6 +21,7 @@ import {
   ArrowUpDown,
   Power,
   Package,
+   Download,
 } from "lucide-react";
 import Swal from "sweetalert2";
 import api from "../../api/axios";
@@ -69,8 +70,11 @@ const AdminServices = () => {
   const [editingService, setEditingService] = useState(null);
   const [viewingService, setViewingService] = useState(null);
 
+  const [exporting, setExporting] = useState(false);
+
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
+  
 
   // --------------------------------
   // Fetch services
@@ -125,6 +129,68 @@ const AdminServices = () => {
     page,
     perPage,
   ]);
+
+
+  // --------------------------------
+  // Export Services CSV
+  // --------------------------------
+
+  const exportServicesCSV = async () => {
+    try {
+      setExporting(true);
+
+      const response = await api.get("/admin/services/export", {
+        params: {
+          search: search.trim() || undefined,
+          category: categoryFilter || undefined,
+          status: statusFilter || undefined,
+          sort_by: sortBy,
+          sort_order: sortOrder,
+        },
+        responseType: "blob",
+      });
+
+      const blob = new Blob([response.data], {
+        type: "text/csv;charset=utf-8;",
+      });
+
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.setAttribute(
+        "download",
+        `services_export_${new Date().toISOString().slice(0, 10)}.csv`
+      );
+
+      document.body.appendChild(link);
+      link.click();
+
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      Swal.fire({
+        icon: "success",
+        title: "Export Successful!",
+        text: "Services CSV downloaded successfully.",
+        timer: 2000,
+        showConfirmButton: false,
+      });
+    } catch (error) {
+      console.error("Services CSV Export Error:", error);
+
+      Swal.fire({
+        icon: "error",
+        title: "Export Failed!",
+        text:
+          "Unable to export services. Please check the backend export API.",
+        confirmButtonColor: "#2563eb",
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
 
   // --------------------------------
   // Fetch statistics
@@ -517,29 +583,48 @@ const AdminServices = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={refreshAll}
-            disabled={loading}
-            className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
-          >
-            <RefreshCw
-              size={16}
-              className={loading ? "animate-spin" : ""}
-            />
-            Refresh
-          </button>
+       <div className="flex items-center gap-2">
 
-          <button
-            type="button"
-            onClick={openAddModal}
-            className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
-          >
-            <Plus size={18} />
-            Add Service
-          </button>
-        </div>
+  {/* Export CSV */}
+  <button
+    type="button"
+    onClick={exportServicesCSV}
+    disabled={exporting}
+    className="flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-sm font-semibold text-blue-600 shadow-sm transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+  >
+    {exporting ? (
+      <Loader2 size={16} className="animate-spin" />
+    ) : (
+      <Download size={16} />
+    )}
+
+    {exporting ? "Exporting..." : "Export CSV"}
+  </button>
+
+  {/* Refresh */}
+  <button
+    type="button"
+    onClick={refreshAll}
+    disabled={loading}
+    className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+  >
+    <RefreshCw
+      size={16}
+      className={loading ? "animate-spin" : ""}
+    />
+    Refresh
+  </button>
+
+  {/* Add Service */}
+  <button
+    type="button"
+    onClick={openAddModal}
+    className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+  >
+    <Plus size={18} />
+    Add Service
+  </button>
+</div>
       </div>
 
       {/* Statistics */}

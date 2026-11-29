@@ -18,6 +18,7 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
+  Download,
 } from "lucide-react";
 import api from "../../api/axios";
 
@@ -41,6 +42,8 @@ function AdminFeedback() {
   const [serviceFilter, setServiceFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("all");
+
+  const [exporting, setExporting] = useState(false);
 
   // --------------------------------------------------
   // Pagination
@@ -115,6 +118,59 @@ function AdminFeedback() {
       setLoading(false);
     }
   };
+
+  // --------------------------------------------------
+// Export Reviews CSV
+// --------------------------------------------------
+const handleExportCSV = async () => {
+  try {
+    setExporting(true);
+
+    const response = await api.get(
+      "/admin/reviews/export",
+      {
+        params: {
+          sort: sort,
+        },
+        responseType: "blob",
+      }
+    );
+
+    const blob = new Blob(
+      [response.data],
+      {
+        type: "text/csv;charset=utf-8;",
+      }
+    );
+
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.setAttribute(
+      "download",
+      `admin-reviews-${new Date().toISOString().slice(0, 10)}.csv`
+    );
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    link.remove();
+
+    window.URL.revokeObjectURL(url);
+
+  } catch (error) {
+    console.error("CSV Export Error:", error);
+
+    alert("Unable to export reviews. Please try again.");
+
+  } finally {
+    setExporting(false);
+  }
+};
 
   // --------------------------------------------------
   // Load Reviews on Page Load
@@ -411,22 +467,51 @@ function AdminFeedback() {
             Monitor customer reviews and provider feedback.
           </p>
         </div>
+<div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 
-        <button
-          type="button"
-          onClick={() =>
-            fetchReviews(currentPage, perPage, sort)
-          }
-          disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <RefreshCw
-            size={16}
-            className={loading ? "animate-spin" : ""}
-          />
+  <div>
+    <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
+      Feedback & Reviews
+    </h1>
 
-          Refresh
-        </button>
+    <p className="mt-1 text-sm text-gray-500">
+      Monitor customer reviews and provider feedback.
+    </p>
+  </div>
+
+  <div className="flex flex-col gap-2 sm:flex-row">
+
+    {/* Export CSV */}
+    <button
+      type="button"
+      onClick={handleExportCSV}
+      disabled={exporting || pagination.total === 0}
+      className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <Download size={16} />
+
+      {exporting ? "Exporting..." : "Export CSV"}
+    </button>
+
+    {/* Refresh */}
+    <button
+      type="button"
+      onClick={() =>
+        fetchReviews(currentPage, perPage, sort)
+      }
+      disabled={loading}
+      className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <RefreshCw
+        size={16}
+        className={loading ? "animate-spin" : ""}
+      />
+
+      Refresh
+    </button>
+
+  </div>
+</div>
       </div>
 
       {/* ==================================================

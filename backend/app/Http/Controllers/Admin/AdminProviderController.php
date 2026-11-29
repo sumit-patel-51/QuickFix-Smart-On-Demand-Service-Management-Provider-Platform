@@ -217,4 +217,140 @@ class AdminProviderController extends Controller
             ], 500);
         }
     }
+
+    
+/**
+ * Export all filtered providers as CSV
+ */
+public function export(Request $request)
+{
+    $validator = Validator::make($request->all(), [
+        'search' => 'nullable|string|max:255',
+        'status' => 'nullable|in:all,pending,approved,rejected',
+        'sort' => 'nullable|in:id,name,verification_status,created_at',
+        'direction' => 'nullable|in:asc,desc',
+    ]);
+
+    if ($validator->fails()) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Invalid export filters.',
+            'errors' => $validator->errors(),
+        ], 422);
+    }
+
+    try {
+        $query = Provider::with('user')
+            ->withCount(['services', 'documents']);
+
+        // Search by provider ID, name, email or phone
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('user', function ($userQuery) use ($search) {
+                    $userQuery->where('name', 'LIKE', "%{$search}%")
+                        ->orWhere('email', 'LIKE', "%{$search}%")
+                        ->orWhere('phone', 'LIKE', "%{$search}%");
+                });
+
+                if (ctype_digit($search)) {
+                    $q->orWhere('id', (int) $search);
+                }
+            });
+        }
+
+        // Status filter
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('verification_status', $request->status);
+        }
+
+        // Sorting
+        $sort = $request->input('sort', 'id');
+        $direction = $request->input('direction', 'asc');
+
+        if ($sort === 'name') {
+            $query->orderBy(
+                User::select('name')
+                    ->whereColumn('users.id', 'providers.user_id'),
+                $direction
+            );
+        } else {
+            $sortColumn = match ($sort) {
+                'verification_status' => 'verification_status',
+                'created_at' => 'created_at',
+                default => 'id',
+            };
+
+            $query->orderBy($sortColumn, $direction);
+        }
+
+        // Stable ordering for records with equal sort values
+        $query->orderBy('id', 'asc');
+
+        $fileName = 'providers_export_' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($query) {
+            $handle = fopen('php://output', 'w');
+
+            // UTF-8 BOM for Excel compatibility
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'Provider ID',
+                'Provider Name',
+                'Email',
+                'Phone',
+                'Verification Status',
+                'Total Services',
+                'Total Documents',
+                'Joined Date',
+                'Rejection Reason',
+            ]);
+
+            // Protect CSV string values from formula injection
+            $safeCSV = function ($value) {
+                $value = (string) ($value ?? '');
+
+                if (preg_match('/^[\s]*[=+\-@]/', $value)) {
+                    return "'" . $value;
+                }
+
+                return $value;
+            };
+
+            $query->chunk(500, function ($providers) use ($handle, $safeCSV) {
+                foreach ($providers as $provider) {
+                    fputcsv($handle, [
+                        $provider->id,
+                        $safeCSV($provider->user?->name ?? 'Unknown'),
+                        $safeCSV($provider->user?->email ?? ''),
+                        $safeCSV($provider->user?->phone ?? ''),
+                        ucfirst($provider->verification_status ?? 'pending'),
+                        $provider->services_count ?? 0,
+                        $provider->documents_count ?? 0,
+                        $provider->created_at
+                            ? $provider->created_at->format('Y-m-d')
+                            : '',
+                        $safeCSV($provider->rejection_reason ?? ''),
+                    ]);
+                }
+            });
+
+            fclose($handle);
+        }, $fileName, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
+
+    } catch (\Exception $e) {
+        \Log::error('Provider CSV Export Failed: ' . $e->getMessage());
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Failed to export providers.',
+        ], 500);
+    }
+}
+
 }

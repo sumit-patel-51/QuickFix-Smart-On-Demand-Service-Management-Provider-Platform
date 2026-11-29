@@ -16,6 +16,7 @@ import {
   Clock,
   XCircle,
   EyeOff,
+   Download,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -39,6 +40,8 @@ const AdminUsers = () => {
 
   const [showIdColumn, setShowIdColumn] = useState(true);
   const [showColumnMenu, setShowColumnMenu] = useState(false);
+
+  const [exporting, setExporting] = useState(false);
 
   const [sortConfig, setSortConfig] = useState({
     key: "id",
@@ -223,6 +226,78 @@ const AdminUsers = () => {
       setCurrentPage(pageNumber);
     }
   };
+
+  // Export Customers CSV
+const exportCustomersCSV = async () => {
+  try {
+    setExporting(true);
+
+    const params = {
+      search: searchTerm || undefined,
+      status:
+        filterStatus !== "all"
+          ? filterStatus
+          : undefined,
+      sort: sortConfig.key,
+      direction:
+        sortConfig.direction === "ascending"
+          ? "asc"
+          : "desc",
+    };
+
+    const response = await api.get(
+      "/admin/users/export",
+      {
+        params,
+        responseType: "blob",
+      }
+    );
+
+    const blob = new Blob(
+      [response.data],
+      {
+        type: "text/csv;charset=utf-8;",
+      }
+    );
+
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `customers_export_${new Date()
+      .toISOString()
+      .slice(0, 10)}.csv`;
+
+    document.body.appendChild(link);
+    link.click();
+
+    link.remove();
+    window.URL.revokeObjectURL(url);
+
+    await Swal.fire({
+      icon: "success",
+      title: "Export Successful!",
+      text: "Customers CSV file downloaded successfully.",
+      timer: 1800,
+      showConfirmButton: false,
+    });
+
+  } catch (error) {
+    console.error("Customer CSV Export Error:", error);
+
+    Swal.fire({
+      icon: "error",
+      title: "Export Failed!",
+      text:
+        "Unable to export customers. Please try again.",
+      confirmButtonColor: "#2563eb",
+    });
+
+  } finally {
+    setExporting(false);
+  }
+};
 
   // Status badge
   const getStatusBadge = (status) => {
@@ -814,6 +889,19 @@ const AdminUsers = () => {
                 </div>
               )}
             </div>
+
+            {/* Export Customers CSV */}
+<button
+  type="button"
+  onClick={exportCustomersCSV}
+  disabled={exporting}
+  className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-blue-600 shadow-sm transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+>
+  <Download size={17} />
+  <span className="hidden sm:inline">
+    {exporting ? "Exporting..." : "Export CSV"}
+  </span>
+</button>
 
             {/* Add Customer */}
             <button

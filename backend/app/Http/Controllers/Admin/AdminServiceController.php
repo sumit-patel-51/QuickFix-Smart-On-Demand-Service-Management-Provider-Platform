@@ -256,4 +256,115 @@ class AdminServiceController extends Controller
             'message' => 'Service deleted successfully',
         ]);
     }
+
+
+// Export all filtered services as CSV
+public function export(Request $request)
+{
+    $validated = $request->validate([
+        'search' => 'nullable|string|max:255',
+        'category' => 'nullable|string|max:255',
+        'status' => 'nullable|in:active,inactive',
+        'sort_by' => 'nullable|in:name,category,base_price,created_at',
+        'sort_order' => 'nullable|in:asc,desc',
+    ]);
+
+    try {
+        $query = Service::query();
+
+        // Search
+        if (!empty($validated['search'])) {
+            $search = trim($validated['search']);
+
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('category', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        // Category filter
+        if (!empty($validated['category'])) {
+            $query->where('category', $validated['category']);
+        }
+
+        // Status filter
+        if (($validated['status'] ?? '') === 'active') {
+            $query->where('is_active', true);
+        } elseif (($validated['status'] ?? '') === 'inactive') {
+            $query->where('is_active', false);
+        }
+
+        // Sorting
+        $sortBy = $validated['sort_by'] ?? 'created_at';
+        $sortOrder = $validated['sort_order'] ?? 'desc';
+
+        $query->orderBy($sortBy, $sortOrder)
+            ->orderBy('id', 'asc');
+
+        $fileName = 'services_export_' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($query) {
+            $handle = fopen('php://output', 'w');
+
+            // UTF-8 BOM for Excel compatibility
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'Service ID',
+                'Service Name',
+                'Category',
+                'Description',
+                'Base Price (INR)',
+                'Status',
+                'Created Date',
+                'Last Updated',
+            ]);
+
+            // Prevent CSV formula injection
+            $safeCSV = function ($value) {
+                $value = (string) ($value ?? '');
+
+                if (preg_match('/^[\s]*[=+\-@]/', $value)) {
+                    return "'" . $value;
+                }
+
+                return $value;
+            };
+
+            $query->chunk(500, function ($services) use ($handle, $safeCSV) {
+                foreach ($services as $service) {
+                    fputcsv($handle, [
+                        $service->id,
+                        $safeCSV($service->name),
+                        $safeCSV($service->category),
+                        $safeCSV($service->description),
+                        $service->base_price,
+                        $service->is_active ? 'Active' : 'Inactive',
+                        $service->created_at
+                            ? $service->created_at->format('Y-m-d')
+                            : '',
+                        $service->updated_at
+                            ? $service->updated_at->format('Y-m-d')
+                            : '',
+                    ]);
+                }
+            });
+
+            fclose($handle);
+        }, $fileName, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
+
+    } catch (\Exception $e) {
+        \Log::error('Services CSV Export Failed: ' . $e->getMessage());
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Failed to export services.',
+        ], 500);
+    }
+}
+
 }
